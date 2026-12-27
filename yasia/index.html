@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0908">
+<title>Salon Yasia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0908; --gold: #e0b878; --text: #f6ecdc; --muted: #b5a690; --line: #4a3b2a;
+    --serif: "Cormorant Garamond", Georgia, serif; --sans: "Manrope", -apple-system, sans-serif; --s: 1;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { background: var(--bg); color: var(--text); font: 400 16px/1.5 var(--sans); }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.8s;
+    background: radial-gradient(circle 560px at 50% 150px, #7a4a1c 0, #3a2412 38%, transparent 100%);
+  }
+  .lit::before { opacity: 1; animation: glow 4s ease-in-out infinite; }
+  .reading { --s: .3; }
+  .reading .page { padding-top: 14px; }
+  main {
+    position: relative; max-width: 460px; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+    padding: 28px 24px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column;
+  }
+  #candle {
+    height: calc(90px + 160px * var(--s)); width: 160px; margin: 0 auto; border: 0; background: none; cursor: pointer; flex: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  }
+  .flame {
+    width: 20px; height: 46px; margin-bottom: -7px; border-radius: 50% 50% 46% 46% / 72% 72% 28% 28%;
+    background: radial-gradient(ellipse at 50% 78%, #fffbe8 0 24%, #ffd27a 52%, #f08a2c 100%);
+    box-shadow: 0 0 34px 12px #ffae4a66; transform: scale(0); transform-origin: 50% 100%; transition: transform .7s;
+  }
+  .lit .flame { transform: scale(1); animation: flicker 2.6s ease-in-out .7s infinite; }
+  .wick { width: 3px; height: 14px; background: #6b5138; border-radius: 2px; }
+  .wax {
+    width: 74px; height: calc(var(--wax) * var(--s)); border-radius: 7px 7px 3px 3px; transition: height 2.2s ease-in-out, background 1.8s;
+    background: linear-gradient(90deg, #1d1814, #2f2721 45%, #17130f);
+  }
+  .lit .wax { background: linear-gradient(#ffdfae, #d9ac72 45%, #7d5630); }
+  .plate { width: 132px; height: 7px; border-radius: 0 0 40px 40px; background: #6d5231; flex: none; }
+  .page { flex: 1; display: flex; flex-direction: column; padding-top: 26px; }
+  .turn { animation: turn .8s both; }
+  h1 { font: 400 50px/1.05 var(--serif); text-align: center; }
+  h2 { font: 400 34px/1.12 var(--serif); margin-bottom: 18px; }
+  h2:focus { outline: none; }
+  .chapter { color: var(--gold); font: italic 400 20px/1.3 var(--serif); margin-bottom: 4px; }
+  .center { text-align: center; }
+  .muted { color: var(--muted); }
+  .center p { margin-top: 14px; }
+  .list button {
+    display: block; width: 100%; padding: 14px 0; background: none; border: 0; border-bottom: 1px solid var(--line);
+    color: var(--text); text-align: left; font: 400 25px/1.2 var(--serif); cursor: pointer;
+  }
+  .list small { display: block; color: var(--muted); font: 400 14px/1.45 var(--sans); margin-top: 2px; }
+  .list button[aria-pressed="true"] { color: var(--gold); }
+  .month { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; margin-bottom: 4px; }
+  .month p { font: 400 23px/1.2 var(--serif); }
+  .month p::first-letter { text-transform: uppercase; }
+  .month button { height: 48px; border: 0; background: none; color: var(--gold); font: 400 32px/1 var(--serif); cursor: pointer; }
+  .month button:disabled { opacity: .25; cursor: default; }
+  .week, .days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .week { color: var(--muted); font-size: 14px; }
+  .days button {
+    height: 46px; border: 1px solid transparent; border-radius: 50%; background: none;
+    color: var(--text); font: 500 17px/1 var(--sans); cursor: pointer;
+  }
+  .days button:disabled { color: #6e6254; font-weight: 400; cursor: default; }
+  .days button[aria-pressed="true"] { background: var(--gold); color: var(--bg); }
+  .list button:active, .days button:active { color: var(--gold); border-color: var(--gold); }
+  #back {
+    position: fixed; z-index: 1; top: calc(8px + env(safe-area-inset-top)); left: max(12px, calc(50% - 218px));
+    min-height: 48px; padding: 0 18px 0 14px; border: 1px solid var(--line); border-radius: 24px;
+    background: #1d140cee; color: var(--text); font: 500 16px/1 var(--sans); cursor: pointer;
+  }
+  .story { font: 400 25px/1.38 var(--serif); }
+  .story em { display: inline-block; color: var(--gold); font-style: italic; }
+  .story em::first-letter { text-transform: uppercase; }
+  .actions { margin-top: 26px; display: grid; gap: 10px; }
+  .btn {
+    padding: 16px; border: 1px solid var(--gold); border-radius: 4px; background: none;
+    color: var(--gold); font: 600 16px/1.3 var(--sans); cursor: pointer;
+  }
+  .btn.main { background: var(--gold); color: var(--bg); }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+  @keyframes flicker {
+    0%, 100% { transform: scale(1) rotate(-1deg); } 30% { transform: scale(.94, 1.08) rotate(2deg); }
+    60% { transform: scale(1.05, .94) rotate(-2deg); }
+  }
+  @keyframes glow { 50% { opacity: .84; } }
+  @keyframes turn { from { opacity: 0; transform: translateY(14px); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <button id="back" hidden>‹ Назад</button>
+  <button id="candle" aria-label="Запалити свічку">
+    <span class="flame"></span><span class="wick"></span><span class="wax" id="wax"></span><span class="plate"></span>
+  </button>
+  <div class="page" id="page" aria-live="polite"></div>
+</main>
+
+<script>
+const TOTAL = 10;
+const OPENING = new Date(2027, 0, 1);
+const HOURS = [
+  [19, "Поки вечір ще молодий"],
+  [20, "Коли дім починає стихати"],
+  [21, "Коли вже точно ніхто не гукне"],
+];
+const SERVICES = [
+  ["Спина", "Та, на якій усе тримається", "Спина, на якій тримався весь дім, нарешті не тримала нічого."],
+  ["Шия й плечі", "Там, де живуть усі справи", "Справи одна по одній сповзли з її плечей і тихо вийшли за двері."],
+  ["Ноги", "Вони сьогодні находились", "Ноги, які весь день кудись поспішали, забули, куди саме."],
+  ["Просто пожалій мене", "Без пояснень", "Вона нічого не пояснювала. А він нічого й не питав, просто був поруч."],
+];
+const KEY = "salon-yasia-used";
+const page = document.getElementById("page");
+const candle = document.getElementById("candle");
+let pick = {};
+let used = 0;
+try { used = Math.min(TOTAL, Math.max(0, Number(localStorage.getItem(KEY)) || 0)); } catch {}
+
+const format = (date, options) => new Intl.DateTimeFormat("uk-UA", options).format(date);
+const start = () => new Date(pick.day.getFullYear(), pick.day.getMonth(), pick.day.getDate(), pick.hour);
+const dayText = () => format(pick.day, { weekday: "long", day: "numeric", month: "long" });
+const leftText = () => `Свічки вистачить ще на ${TOTAL - used} із ${TOTAL} вечорів`;
+
+function setUsed(value) {
+  used = value;
+  try { localStorage.setItem(KEY, String(value)); } catch {}
+  melt();
+}
+
+function melt() {
+  document.getElementById("wax").style.setProperty("--wax", `${20 + (TOTAL - used) * 14}px`);
+}
+
+function light(on) {
+  document.body.classList.toggle("lit", on);
+  candle.disabled = on;
+}
+
+function show(html, handlers = {}) {
+  page.innerHTML = html;
+  page.classList.remove("turn");
+  void page.offsetWidth;
+  page.classList.add("turn");
+  for (const [id, handler] of Object.entries(handlers)) {
+    const element = document.getElementById(id);
+    if (element) element.onclick = handler;
+  }
+  scrollTo(0, 0);
+  const title = page.querySelector("h2");
+  if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+}
+
+function ask({ chapter, title, items }) {
+  show(`<p class="chapter">${chapter}</p><h2>${title}</h2><div class="list">${
+    items.map(({ html, chosen }) => `<button aria-pressed="${chosen}">${html}</button>`).join("")
+  }</div>`);
+  page.querySelectorAll(".list button").forEach((button, i) => { button.onclick = items[i].choose; });
+}
+
+function dark() {
+  light(false);
+  show(`<div class="center"><h1>Тут темно</h1><p class="muted">Торкніться свічки</p></div>`);
+}
+
+function cover() {
+  light(true);
+  pick = {};
+  const finished = used === TOTAL;
+  show(`<div class="center"><h1>Salon Yasia</h1>
+    <p>Книга на десять вечорів.<br>Головна героїня вже тут.</p>
+    <p class="muted">${finished ? "Свічка догоріла. Попросіть у майстра нову." : leftText()}</p></div>
+    <div class="actions">${finished ? "" : `<button class="btn main" id="open">Записатись на вечір</button>`}
+    ${used ? `<button class="btn" id="undo">Вечір скасувався, повернути його</button>` : ""}</div>`,
+  { open: () => go("service"), undo: () => { setUsed(used - 1); cover(); } });
+}
+
+function chooseService() {
+  ask({
+    chapter: "Розділ перший", title: "Де сьогодні болить",
+    items: SERVICES.map((service) => ({
+      html: `${service[0]}<small>${service[1]}</small>`,
+      chosen: pick.service === service,
+      choose: () => { pick.service = service; go("day"); },
+    })),
+  });
+}
+
+function firstDay() {
+  const now = new Date();
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return tomorrow > OPENING ? tomorrow : OPENING;
+}
+
+function chooseDay() {
+  const first = firstDay();
+  const shown = pick.day || first;
+  show(`<p class="chapter">Розділ другий</p><h2>Вечір, коли все зачекає</h2>
+    <div class="month"><button id="prev" aria-label="Попередній місяць">‹</button><p id="month" aria-live="polite"></p>
+    <button id="next" aria-label="Наступний місяць">›</button></div>
+    <div class="week" aria-hidden="true">${["пн", "вт", "ср", "чт", "пт", "сб", "нд"].map((d) => `<span>${d}</span>`).join("")}</div>
+    <div class="days" id="days"></div>`);
+  drawMonth(new Date(shown.getFullYear(), shown.getMonth(), 1), first);
+}
+
+function drawMonth(month, first) {
+  const year = month.getFullYear();
+  const index = month.getMonth();
+  const offset = (month.getDay() + 6) % 7;
+  const count = new Date(year, index + 1, 0).getDate();
+  document.getElementById("month").textContent = format(month, { month: "long" }) + " " + year;
+  const prev = document.getElementById("prev");
+  prev.disabled = month <= first;
+  prev.onclick = () => drawMonth(new Date(year, index - 1, 1), first);
+  document.getElementById("next").onclick = () => drawMonth(new Date(year, index + 1, 1), first);
+  document.getElementById("days").replaceChildren(...Array.from({ length: count }, (_, i) => {
+    const day = new Date(year, index, i + 1);
+    const button = document.createElement("button");
+    button.textContent = i + 1;
+    button.disabled = day < first;
+    button.setAttribute("aria-label", format(day, { weekday: "long", day: "numeric", month: "long" }));
+    button.setAttribute("aria-pressed", Number(pick.day) === Number(day));
+    if (i === 0) button.style.gridColumnStart = offset + 1;
+    button.onclick = () => { pick.day = day; go("hour"); };
+    return button;
+  }));
+}
+
+function chooseHour() {
+  ask({
+    chapter: "Розділ третій", title: "Година, коли входить майстер",
+    items: HOURS.map(([hour, text]) => ({
+      html: `${hour}:00<small>${text}</small>`,
+      chosen: pick.hour === hour,
+      choose: () => { pick.hour = hour; go("ending"); },
+    })),
+  });
+}
+
+function ending() {
+  show(`<p class="chapter">Розв'язка</p><h2>І настав вечір</h2>
+    <p class="story"><em>${dayText()}, ${pick.hour}:00.</em> Телефони лишились в іншій кімнаті.
+    Горіла свічка. ${pick.service[2]}</p>
+    <div class="actions"><button class="btn main" id="book">Хай так і буде</button></div>`,
+  { book: () => { setUsed(used + 1); go("booked", true); } });
+}
+
+function booked() {
+  show(`<p class="chapter">Записано</p><h2>Майстер уже гріє руки</h2>
+    <p>${pick.service[0]}, ${dayText()}, ${pick.hour}:00</p>
+    <p class="muted">${used === TOTAL ? "Це останній вечір цієї свічки" : leftText()}</p>
+    <div class="actions">
+      <button class="btn main" id="calendar">Додати в календар</button>
+      <button class="btn" id="notify">Повідомити майстра</button>
+      <button class="btn" id="out">Загасити свічку</button>
+    </div>`,
+  { calendar: addToCalendar, notify: notifyMaster, out: () => go("goodnight", true) });
+}
+
+function goodnight() {
+  light(false);
+  show(`<div class="center"><h1>На добраніч</h1><p>Далі буде: ${dayText()}</p>
+    <p class="muted">Щоб повернутись, торкніться свічки</p></div>`);
+}
+
+const SCREENS = {
+  dark, cover, service: chooseService, day: chooseDay, hour: chooseHour, ending, booked, goodnight,
+};
+const NEEDS = { day: ["service"], hour: ["service", "day"], ending: ["service", "day", "hour"] };
+const STEPS = ["service", "day", "hour", "ending"];
+const back = document.getElementById("back");
+
+function render(name) {
+  const ready = (NEEDS[name] || []).every((field) => pick[field]);
+  const screen = ready ? name : "cover";
+  back.hidden = !STEPS.includes(screen);
+  document.body.classList.toggle("reading", STEPS.includes(screen) || screen === "booked");
+  SCREENS[screen]();
+}
+
+function go(name, replace = false) {
+  history[replace ? "replaceState" : "pushState"]({ screen: name }, "");
+  render(name);
+}
+
+back.onclick = () => history.back();
+// After a booking, going back must not reopen the finished steps and spend a second session.
+addEventListener("popstate", (event) => {
+  if (!document.body.classList.contains("lit") || document.getElementById("calendar")) pick = {};
+  light(true);
+  render(event.state ? event.state.screen : "cover");
+});
+
+function buildIcs(from, service) {
+  const stamp = (date) => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
+  return [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Salon Yasia//UK", "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT",
+    `UID:${from.getTime()}@salon-yasia`,
+    `DTSTAMP:${stamp(new Date())}`,
+    `DTSTART:${stamp(from)}`,
+    `DTEND:${stamp(new Date(from.getTime() + 3600000))}`,
+    `SUMMARY:Масаж для Ясі: ${service}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Salon Yasia", "TRIGGER:-PT1H", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR", "",
+  ].join("\r\n");
+}
+
+function addToCalendar() {
+  const url = URL.createObjectURL(new Blob([buildIcs(start(), pick.service[0])], { type: "text/calendar;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "salon-yasia.ics";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function notifyMaster() {
+  const text = `Майстре, до Вас запис: ${pick.service[0]}, ${dayText()}, ${pick.hour}:00. Грійте руки.`;
+  if (!navigator.share) { location.href = `sms:&body=${encodeURIComponent(text)}`; return; }
+  try { await navigator.share({ text }); } catch {}
+}
+
+candle.onclick = () => go("cover", true);
+melt();
+go("dark", true);
+</script>
+</body>
+</html>
