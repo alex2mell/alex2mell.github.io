@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0b0908">
-<title>Salon Yasia</title>
+<title>Золоті руки</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
@@ -60,6 +60,13 @@
   }
   .list small { display: block; color: var(--muted); font: 400 14px/1.45 var(--sans); margin-top: 2px; }
   .list button[aria-pressed="true"] { color: var(--gold); }
+  h2 + .muted { margin-top: -12px; }
+  .many button { position: relative; padding: 10px 44px 10px 0; }
+  .many button::after {
+    content: ""; position: absolute; right: 4px; top: 50%; width: 26px; height: 26px; margin-top: -13px;
+    border: 1px solid var(--muted); border-radius: 50%; color: var(--bg); font: 600 15px/24px var(--sans); text-align: center;
+  }
+  .many button[aria-pressed="true"]::after { content: "✓"; background: var(--gold); border-color: var(--gold); }
   .month { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; margin-bottom: 4px; }
   .month p { font: 400 23px/1.2 var(--serif); }
   .month p::first-letter { text-transform: uppercase; }
@@ -159,11 +166,12 @@ async function call(name, params = {}) {
 const load = () => (loading = call("salon_list").then(() => "", (error) => error.message));
 const isoDay = (day) => [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
 const parseDay = (text) => { const [y, m, d] = text.split("-").map(Number); return new Date(y, m - 1, d); };
-const serviceName = (id) => SERVICES.find((service) => service[3] === id)[0];
+const chosen = (ids = "") => SERVICES.filter((service) => ids.split(",").includes(service[3]));
+const serviceName = (ids) => chosen(ids).map(([name], i) => (i ? name[0].toLowerCase() + name.slice(1) : name)).join(", ");
 const format = (date, options) => new Intl.DateTimeFormat("uk-UA", options).format(date);
 const start = () => new Date(pick.day.getFullYear(), pick.day.getMonth(), pick.day.getDate(), pick.hour);
 const dayText = () => format(pick.day, { weekday: "long", day: "numeric", month: "long" });
-const leftText = () => `Свічки вистачить ще на ${TOTAL - bookings.length} із ${TOTAL} вечорів`;
+const leftText = () => `Свічки вистачить ще на ${TOTAL - bookings.length} із ${TOTAL} масажів`;
 
 function melt() {
   document.getElementById("wax").style.setProperty("--wax", `${20 + (TOTAL - bookings.length) * 14}px`);
@@ -197,23 +205,24 @@ function ask({ chapter, title, items }) {
 
 function dark() {
   light(false);
-  show(`<div class="center"><h1>Тут темно</h1><p class="muted">Торкніться свічки</p></div>`);
+  show(`<div class="center"><h1>Золоті руки</h1><p>Салон масажу для однієї клієнтки</p>
+    <p class="muted">Тут темно. Торкніться свічки</p></div>`);
 }
 
 async function enter() {
   light(true);
   if (!code) {
-    show(`<div class="center"><h1>Salon Yasia</h1><p>Ця книга для однієї читачки.</p>
-      <p class="muted">Відкрийте її за QR-кодом із коробки</p></div>`);
+    show(`<div class="center"><h1>Золоті руки</h1><p>Салон масажу для однієї клієнтки.</p>
+      <p class="muted">Відкрийте його за QR-кодом із коробки</p></div>`);
     return;
   }
-  show(`<div class="center"><h1>Salon Yasia</h1><p class="muted">Гортаємо сторінки…</p></div>`);
+  show(`<div class="center"><h1>Золоті руки</h1><p class="muted">Гріємо руки…</p></div>`);
   const problem = await (loading || load());
   if (!problem) return go("cover", true);
   loading = null;
-  show(`<div class="center"><h1>Salon Yasia</h1><p>${problem === "wrong_code"
+  show(`<div class="center"><h1>Золоті руки</h1><p>${problem === "wrong_code"
     ? "Це посилання не підходить. Відкрийте QR-код із коробки ще раз."
-    : "Не вдалось відкрити книгу. Перевірте інтернет і спробуйте ще раз."}</p></div>
+    : "Не вдалось відкрити салон. Перевірте інтернет і спробуйте ще раз."}</p></div>
     <div class="actions"><button class="btn main" id="retry">Спробувати ще раз</button></div>`, { retry: enter });
 }
 
@@ -222,15 +231,15 @@ function cover(note = "") {
   pick = {};
   const finished = bookings.length >= TOTAL;
   const today = isoDay(new Date());
-  show(`<div class="center"><h1>Salon Yasia</h1>
-    <p>Книга на десять вечорів.<br>Головна героїня вже тут.</p>
-    <p class="muted">${finished ? "Усі вечори цієї свічки розписані" : leftText()}</p>
+  show(`<div class="center"><h1>Золоті руки</h1>
+    <p>Десять масажів для Ясі.<br>Удома, щовечора з 19:00.</p>
+    <p class="muted">${finished ? "Усі масажі цієї свічки розписані" : leftText()}</p>
     ${note ? `<p role="status">${note}</p>` : ""}</div>
-    <div class="actions">${finished ? "" : `<button class="btn main" id="open">Записатись на вечір</button>`}</div>
-    ${bookings.length ? `<div class="evenings"><h2>Ваші вечори</h2>${bookings.map((item) => `<div class="evening">
+    <div class="actions">${finished ? "" : `<button class="btn main" id="open">Записатись на масаж</button>`}</div>
+    ${bookings.length ? `<div class="evenings"><h2>Ваші масажі</h2>${bookings.map((item) => `<div class="evening">
       <p>${format(parseDay(item.day), { weekday: "long", day: "numeric", month: "long" })}, ${item.hour}:00
       <small>${serviceName(item.service)}</small></p>
-      ${item.day < today ? "<small>Прочитано</small>" : `<button data-id="${item.id}">Скасувати</button>`}</div>`).join("")}</div>` : ""}`,
+      ${item.day < today ? "<small>Було</small>" : `<button data-id="${item.id}">Скасувати</button>`}</div>`).join("")}</div>` : ""}`,
   { open: () => go("service") });
   page.querySelectorAll("[data-id]").forEach((button) => { button.onclick = () => cancel(button); });
 }
@@ -245,7 +254,7 @@ async function cancel(button) {
   button.textContent = "Скасовую…";
   try {
     await call("salon_cancel", { p_id: button.dataset.id });
-    cover("Вечір скасовано. Приберіть його ще й з календаря.");
+    cover("Масаж скасовано. Приберіть його ще й з календаря.");
   } catch {
     button.disabled = false;
     button.textContent = "Не вийшло, ще раз?";
@@ -253,14 +262,22 @@ async function cancel(button) {
 }
 
 function chooseService() {
-  ask({
-    chapter: "Розділ перший", title: "Де сьогодні болить",
-    items: SERVICES.map((service) => ({
-      html: `${service[0]}<small>${service[1]}</small>`,
-      chosen: pick.service === service,
-      choose: () => { pick.service = service; go("day"); },
-    })),
+  show(`<p class="chapter">Розділ перший</p><h2>Що сьогодні розім'яти</h2><p class="muted">Можна обрати кілька</p>
+    <div class="list many">${SERVICES.map((service) => `<button data-service="${service[3]}">${service[0]}<small>${service[1]}</small></button>`).join("")}</div>
+    <div class="actions"><button class="btn main" id="next">Далі</button></div>`, { next: () => go("day") });
+  const buttons = [...page.querySelectorAll("[data-service]")];
+  const isOn = (button) => button.getAttribute("aria-pressed") === "true";
+  const mark = (button, on) => button.setAttribute("aria-pressed", on);
+  const update = () => {
+    pick.service = buttons.filter(isOn).map((button) => button.dataset.service).join(",");
+    document.getElementById("next").disabled = !pick.service;
+  };
+  const before = chosen(pick.service).map((service) => service[3]);
+  buttons.forEach((button) => {
+    mark(button, before.includes(button.dataset.service));
+    button.onclick = () => { mark(button, !isOn(button)); update(); };
   });
+  update();
 }
 
 function firstDay() {
@@ -318,7 +335,7 @@ function chooseHour() {
 function ending() {
   show(`<p class="chapter">Розв'язка</p><h2>І настав вечір</h2>
     <p class="story"><em>${dayText()}, ${pick.hour}:00.</em> Телефони лишились в іншій кімнаті.
-    Горіла свічка. ${pick.service[2]}</p>
+    Горіла свічка. Почався масаж. ${chosen(pick.service).map((service) => service[2]).join(" ")}</p>
     <div class="actions"><button class="btn main" id="book">Хай так і буде</button></div>`,
   { book: book });
 }
@@ -326,7 +343,7 @@ function ending() {
 const BOOKING_PROBLEMS = {
   day_taken: "Цей вечір уже зайнятий. Поверніться назад і оберіть інший.",
   past_day: "Цей вечір уже минув. Поверніться назад і оберіть інший.",
-  candle_finished: "Усі десять вечорів уже розписані.",
+  candle_finished: "Усі десять масажів уже розписані.",
 };
 
 async function book(event) {
@@ -335,7 +352,7 @@ async function book(event) {
   button.textContent = "Записую…";
   back.hidden = true;
   try {
-    await call("salon_book", { p_service: pick.service[3], p_day: isoDay(pick.day), p_hour: pick.hour });
+    await call("salon_book", { p_service: pick.service, p_day: isoDay(pick.day), p_hour: pick.hour });
     go("booked", true);
   } catch (error) {
     back.hidden = false;
@@ -350,8 +367,8 @@ async function book(event) {
 
 function booked() {
   show(`<p class="chapter">Записано</p><h2>Майстер уже гріє руки</h2>
-    <p>${pick.service[0]}, ${dayText()}, ${pick.hour}:00</p>
-    <p class="muted">${bookings.length >= TOTAL ? "Це останній вечір цієї свічки" : leftText()}</p>
+    <p>${serviceName(pick.service)}, ${dayText()}, ${pick.hour}:00</p>
+    <p class="muted">${bookings.length >= TOTAL ? "Це останній масаж цієї свічки" : leftText()}</p>
     <div class="actions">
       <button class="btn main" id="calendar">Додати в календар</button>
       <button class="btn" id="notify">Повідомити майстра</button>
@@ -397,29 +414,29 @@ addEventListener("popstate", (event) => {
 function buildIcs(from, service) {
   const stamp = (date) => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
   return [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Salon Yasia//UK", "CALSCALE:GREGORIAN",
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Zoloti Ruky//UK", "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
     `UID:${from.getTime()}@salon-yasia`,
     `DTSTAMP:${stamp(new Date())}`,
     `DTSTART:${stamp(from)}`,
     `DTEND:${stamp(new Date(from.getTime() + 3600000))}`,
-    `SUMMARY:Масаж для Ясі: ${service}`,
-    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Salon Yasia", "TRIGGER:-PT1H", "END:VALARM",
+    `SUMMARY:Масаж для Ясі: ${service.replaceAll(",", "\\,")}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Золоті руки", "TRIGGER:-PT1H", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR", "",
   ].join("\r\n");
 }
 
 function addToCalendar() {
-  const url = URL.createObjectURL(new Blob([buildIcs(start(), pick.service[0])], { type: "text/calendar;charset=utf-8" }));
+  const url = URL.createObjectURL(new Blob([buildIcs(start(), serviceName(pick.service))], { type: "text/calendar;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "salon-yasia.ics";
+  link.download = "zoloti-ruky.ics";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 async function notifyMaster() {
-  const text = `Майстре, до Вас запис: ${pick.service[0]}, ${dayText()}, ${pick.hour}:00. Грійте руки.`;
+  const text = `Майстре, до Вас запис на масаж: ${serviceName(pick.service)}, ${dayText()}, ${pick.hour}:00. Грійте руки.`;
   if (!navigator.share) { location.href = `sms:&body=${encodeURIComponent(text)}`; return; }
   try { await navigator.share({ text }); } catch {}
 }
