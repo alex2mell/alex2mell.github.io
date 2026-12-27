@@ -1,0 +1,21 @@
+name: Keep salon awake
+on:
+  schedule:
+    - cron: "17 6 * * 1,3,5"
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      # A wrong code still runs a database query, so no secret is needed here.
+      - name: Touch the database
+        run: |
+          curl -sS -m 30 --retry 3 -X POST "https://eipmnjdpwwbfpkvowtfr.supabase.co/rest/v1/rpc/salon_list" \
+            -H "apikey: sb_publishable_fqfpOTMtR2egQlVrIXDIeQ_bJfcQWOP" -H "Content-Type: application/json" -d '{"p_code":"ping"}' | grep wrong_code
+      # GitHub disables schedules in public repos after 60 quiet days; re-enabling resets that.
+      - name: Keep the schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-salon-awake.yml/enable"
