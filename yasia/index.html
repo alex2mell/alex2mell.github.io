@@ -87,6 +87,11 @@
   .evening small { display: block; color: var(--muted); font-size: 14px; }
   .evening p::first-letter { text-transform: uppercase; }
   .evening button { flex: none; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--gold); font: 500 15px/1.2 var(--sans); cursor: pointer; }
+  #password {
+    width: 190px; margin-top: 24px; padding: 10px 0 10px 14px; border: 0; border-bottom: 1px solid var(--gold); border-radius: 0;
+    background: none; color: var(--text); font: 500 34px/1.2 var(--sans); letter-spacing: 14px; text-align: center; -webkit-text-security: disc;
+  }
+  #password:focus { outline: none; border-bottom-width: 2px; }
   .problem { color: #ffb59a; margin-top: 14px; }
   .btn:disabled { opacity: .6; cursor: default; }
   #back {
@@ -139,15 +144,20 @@ const SERVICES = [
   ["Просто пожалій мене", "Без пояснень", "Вона нічого не пояснювала. А він нічого й не питав, просто був поруч.", "hug"],
 ];
 const CODE_KEY = "salon-yasia-code";
+const OPEN_KEY = "salon-yasia-open";
+// Hash of the link code plus the password, so neither can be read from this public file.
+const LOCK = "7fae6792c756ffc2467d23434339ad4aa3d12dfd2b6699313a2b30eb2cac234e";
 const page = document.getElementById("page");
 const candle = document.getElementById("candle");
 let pick = {};
 let bookings = [];
 let loading = null;
+let opened = false;
 let code = new URLSearchParams(location.hash.slice(1)).get("k");
 try {
   if (code) localStorage.setItem(CODE_KEY, code);
   else code = localStorage.getItem(CODE_KEY);
+  opened = localStorage.getItem(OPEN_KEY) === LOCK;
 } catch {}
 
 async function call(name, params = {}) {
@@ -216,6 +226,7 @@ async function enter() {
       <p class="muted">Відкрийте його за QR-кодом із коробки</p></div>`);
     return;
   }
+  if (!opened) return askPassword();
   show(`<div class="center"><h1>Золоті руки</h1><p class="muted">Гріємо руки…</p></div>`);
   const problem = await (loading || load());
   if (!problem) return go("cover", true);
@@ -224,6 +235,31 @@ async function enter() {
     ? "Це посилання не підходить. Відкрийте QR-код із коробки ще раз."
     : "Не вдалось відкрити салон. Перевірте інтернет і спробуйте ще раз."}</p></div>
     <div class="actions"><button class="btn main" id="retry">Спробувати ще раз</button></div>`, { retry: enter });
+}
+
+function askPassword() {
+  back.hidden = true;
+  document.body.classList.add("reading");
+  show(`<div class="center"><h1>Хто там?</h1><p>Пароль у нас один на все.<br>Ти його знаєш.</p>
+    <input id="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Пароль">
+    <p class="problem" id="hint" role="alert"></p></div>`);
+  const input = document.getElementById("password");
+  input.focus({ preventScroll: true });
+  input.oninput = async () => {
+    const value = input.value;
+    if (value.length < 4) return;
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${code}:${value}`));
+    if (Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("") !== LOCK) {
+      input.value = "";
+      document.getElementById("hint").textContent = "Ні, не цей. Майстер пускає тільки свою клієнтку.";
+      return;
+    }
+    opened = true;
+    try { localStorage.setItem(OPEN_KEY, LOCK); } catch {}
+    input.blur();
+    document.body.classList.remove("reading");
+    enter();
+  };
 }
 
 function cover(note = "") {
@@ -406,6 +442,7 @@ function go(name, replace = false) {
 back.onclick = () => history.back();
 // After a booking, going back must not reopen the finished steps and spend a second session.
 addEventListener("popstate", (event) => {
+  if (!opened) return enter();
   if (!document.body.classList.contains("lit") || document.getElementById("calendar")) pick = {};
   light(true);
   render(event.state ? event.state.screen : "cover");
@@ -448,7 +485,7 @@ document.addEventListener("visibilitychange", async () => {
   if (!(await load()) && JSON.stringify(bookings) !== before && history.state.screen === "cover") cover();
 });
 melt();
-if (code) load();
+if (code && opened) load();
 go("dark", true);
 </script>
 </body>
